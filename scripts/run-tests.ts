@@ -1,0 +1,126 @@
+import assert from 'node:assert/strict';
+
+import { analysePadPixels, makeDemoPadFrame } from '../src/optics/analysePadImage';
+import {
+  estimatePad,
+  evaluateSession,
+  padAssessedEvent,
+  sessionRangeDisplay,
+  shadowSuggestion,
+} from '../src/session';
+import { DEMO_BUNDLE } from '../src/triveni/demoBundle';
+import type { PadObs } from '../src/triveni/engine/types';
+
+function padObs(overrides: Partial<PadObs>): PadObs {
+  return {
+    padId: 'TEST_PAD',
+    archetypeId: 'maternity_cotton_v1',
+    penetrationClass: 'PARTIAL',
+    fStratum: 'HIGH',
+    areaCm2: 55,
+    sigmaLogArea: 0.045,
+    nurseSaturated: false,
+    opticsSaturated: false,
+    ...overrides,
+  };
+}
+
+// Optics: demo stain fraction grows monotonically into area.
+const areas = [0.1, 0.3, 0.6].map((f) => {
+  const result = analysePadPixels(makeDemoPadFrame(f));
+  assert.equal(result.captureFailed, false, `demo frame ${f} should pass gates: ${result.gateFailures}`);
+  assert.ok(result.areaCm2 !== null && result.areaCm2 > 0);
+  return result.areaCm2;
+});
+assert.ok(areas[0] < areas[1] && areas[1] < areas[2], `areas must grow: ${areas}`);
+
+// Optics: blank frame is rejected, never guessed.
+const blank = analysePadPixels({
+  data: new Uint8ClampedArray(64 * 64 * 4).fill(240),
+  width: 64,
+  height: 64,
+});
+assert.equal(blank.captureFailed, true);
+assert.equal(blank.areaCm2, null);
+
+// Engine: synthetic bundle sample pad is assessed with labels.
+assert.equal(DEMO_BUNDLE.payload.data_provenance, 'SYNTHETIC');
+const sample = estimatePad(padObs({}));
+assert.equal(sample.status, 'ASSESSED');
+assert.ok(sample.loMl !== null && sample.hiMl !== null && sample.loMl < sample.hiMl);
+assert.ok(sample.labels.length > 0);
+
+// Engine: ambiguous saturation is a floor, never a finite upper bound.
+const floor = estimatePad(padObs({ opticsSaturated: 'AMBIGUOUS' }));
+assert.equal(floor.status, 'CENSORED_FLOOR');
+assert.equal(floor.hiMl, Number.POSITIVE_INFINITY);
+assert.equal(floor.guarantee, false);
+
+// Engine: failed capture is GREY.
+const grey = estimatePad(padObs({ captureFailed: true, areaCm2: null, sigmaLogArea: null }));
+assert.equal(grey.status, 'GREY');
+
+// Clinical v1 boundary: camera estimate alone cannot raise sticky state.
+const cameraOnly = evaluateSession([padAssessedEvent(padObs({ areaCm2: 200 }))]);
+assert.equal(cameraOnly.stickyState, 'BLUE');
+assert.equal(cameraOnly.cameraCandidate, 'BLUE');
+assert.ok(cameraOnly.shadowEvaluation !== null);
+
+// Clinical: nurse classification is sticky and vitals shock index bumps once.
+const escalated = evaluateSession([
+  { type: 'NURSE_CLASSIFY', eventId: 'N1', timestampMs: 1, state: 'AMBER' },
+  { type: 'VITALS', eventId: 'V1', timestampMs: 2, heartRateBpm: 120, systolicBpMmHg: 100 },
+  { type: 'NURSE_CLASSIFY', eventId: 'N2', timestampMs: 3, state: 'BLUE' },
+]);
+assert.equal(escalated.shockIndexTriggered, true);
+assert.equal(escalated.stickyState, 'RED');
+
+// Shadow suggestion thresholds (display only).
+const bigSession = evaluateSession([
+  padAssessedEvent(padObs({ padId: 'P1', areaCm2: 95, penetrationClass: 'THROUGH' })),
+  padAssessedEvent(padObs({ padId: 'P2', areaCm2: 90, penetrationClass: 'THROUGH' })),
+  padAssessedEvent(padObs({ padId: 'P3', areaCm2: 85, penetrationClass: 'THROUGH' })),
+  padAssessedEvent(padObs({ padId: 'P4', areaCm2: 80, penetrationClass: 'THROUGH' })),
+]);
+const suggestion = shadowSuggestion(bigSession.shadowEvaluation);
+assert.ok(['AMBER', 'RED', 'DARK_RED'].includes(suggestion), `expected escalation suggestion, got ${suggestion}`);
+assert.equal(bigSession.stickyState, 'BLUE', 'shadow suggestion must not move sticky state');
+
+// Session display honesty: finite UB only when every pad is assessed.
+const cleanSession = evaluateSession([
+  padAssessedEvent(padObs({ padId: 'C1', areaCm2: 55 })),
+  padAssessedEvent(padObs({ padId: 'C2', areaCm2: 65, penetrationClass: 'THROUGH', fStratum: 'MID' })),
+]);
+assert.equal(cleanSession.shadowEvaluation?.displayFiniteUbAllowed, true);
+assert.match(sessionRangeDisplay(cleanSession.shadowEvaluation).headline, /–/);
+
+const floorSession = evaluateSession([
+  padAssessedEvent(padObs({ padId: 'F1', opticsSaturated: 'AMBIGUOUS' })),
+]);
+assert.equal(floorSession.shadowEvaluation?.displayFiniteUbAllowed, false);
+assert.match(sessionRangeDisplay(floorSession.shadowEvaluation).detail, /UB not claimed/);
+
+const greySession = evaluateSession([
+  padAssessedEvent(padObs({ padId: 'G1', captureFailed: true, areaCm2: null, sigmaLogArea: null })),
+  padAssessedEvent(padObs({ padId: 'G2', areaCm2: 55 })),
+]);
+assert.equal(greySession.shadowEvaluation?.coverage, 'INCOMPLETE');
+assert.equal(greySession.shadowEvaluation?.displayFiniteUbAllowed, false);
+assert.equal(shadowSuggestion(null), 'INSUFFICIENT');
+
+// Optics: saturated demo frame is flagged ambiguous, never a clean finite read.
+const saturatedOptics = analysePadPixels(makeDemoPadFrame(0.86));
+assert.equal(saturatedOptics.opticsSaturated, 'AMBIGUOUS');
+
+// Clinical: emergency bypass reaches RED and stays sticky.
+const bypass = evaluateSession([
+  { type: 'EMERGENCY_BYPASS', eventId: 'E1', timestampMs: 1, targetState: 'RED', reason: 'test' },
+  { type: 'NURSE_CLASSIFY', eventId: 'N9', timestampMs: 2, state: 'BLUE' },
+]);
+assert.equal(bypass.stickyState, 'RED');
+assert.equal(bypass.emergencyBypassActive, true);
+
+console.log('All AuraPPH mobile tests passed.');
+console.log(`demo areas: ${areas.join(', ')} cm2`);
+console.log(`sample pad: ${sample.loMl?.toFixed(1)}-${sample.hiMl?.toFixed(1)} mL labels=${sample.labels.join(',')}`);
+console.log(`shadow suggestion for 4 large pads: ${suggestion} (sticky stays BLUE in v1)`);

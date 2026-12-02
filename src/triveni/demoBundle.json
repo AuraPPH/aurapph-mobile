@@ -1,0 +1,381 @@
+{
+  "__verifiedBrand": "TRIVENI_VERIFIED_BUNDLE_V2",
+  "payload": {
+    "alpha_nominal": 0.1,
+    "archetypes": {
+      "maternity_cotton_v1": {
+        "archetypeId": "maternity_cotton_v1",
+        "clusterCount": 9,
+        "qSigma": 1.1755818273754226,
+        "sessionCount": 45,
+        "sessionCoverageCpLower95": 0.8366116189005197,
+        "sessionEmpiricalCoverage": 0.9333333333333333,
+        "tauHat": 0.0980584480440846,
+        "tauUB": 0.1677795607834701,
+        "tauUBMethod": "CHI_SQUARE_95"
+      }
+    },
+    "bundle_id": "triveni-synthetic-bench-v2",
+    "bundle_serial": 1,
+    "cluster_inventory": [
+      {
+        "clusterKey": "LOT_A::Realme_C11",
+        "day": "2026-12-08",
+        "lotId": "LOT_A",
+        "padCount": 73,
+        "phoneModel": "Realme_C11",
+        "sessionCount": 5
+      },
+      {
+        "clusterKey": "LOT_A::Redmi_9A",
+        "day": "2026-12-02",
+        "lotId": "LOT_A",
+        "padCount": 66,
+        "phoneModel": "Redmi_9A",
+        "sessionCount": 5
+      },
+      {
+        "clusterKey": "LOT_A::Samsung_M01",
+        "day": "2026-12-01",
+        "lotId": "LOT_A",
+        "padCount": 72,
+        "phoneModel": "Samsung_M01",
+        "sessionCount": 5
+      },
+      {
+        "clusterKey": "LOT_B::Realme_C11",
+        "day": "2026-12-03",
+        "lotId": "LOT_B",
+        "padCount": 66,
+        "phoneModel": "Realme_C11",
+        "sessionCount": 5
+      },
+      {
+        "clusterKey": "LOT_B::Redmi_9A",
+        "day": "2026-12-13",
+        "lotId": "LOT_B",
+        "padCount": 70,
+        "phoneModel": "Redmi_9A",
+        "sessionCount": 5
+      },
+      {
+        "clusterKey": "LOT_B::Samsung_M01",
+        "day": "2026-12-09",
+        "lotId": "LOT_B",
+        "padCount": 68,
+        "phoneModel": "Samsung_M01",
+        "sessionCount": 5
+      },
+      {
+        "clusterKey": "LOT_C::Realme_C11",
+        "day": "2026-12-02",
+        "lotId": "LOT_C",
+        "padCount": 68,
+        "phoneModel": "Realme_C11",
+        "sessionCount": 5
+      },
+      {
+        "clusterKey": "LOT_C::Redmi_9A",
+        "day": "2026-12-17",
+        "lotId": "LOT_C",
+        "padCount": 65,
+        "phoneModel": "Redmi_9A",
+        "sessionCount": 5
+      },
+      {
+        "clusterKey": "LOT_C::Samsung_M01",
+        "day": "2026-12-10",
+        "lotId": "LOT_C",
+        "padCount": 66,
+        "phoneModel": "Samsung_M01",
+        "sessionCount": 5
+      }
+    ],
+    "content_sha256": "a12324dd2829f546c1335a5a3182b1718988622edd485f06d539076337528419",
+    "data_provenance": "SYNTHETIC",
+    "min_app": "1.0.0",
+    "resonance_config": {
+      "dryMassTable": {
+        "maternity_cotton_v1|LOT_A": {
+          "dryMassGrams": 18,
+          "sigmaDryGrams": 0.8
+        },
+        "maternity_cotton_v1|LOT_B": {
+          "dryMassGrams": 18.4,
+          "sigmaDryGrams": 0.8
+        },
+        "maternity_cotton_v1|LOT_C": {
+          "dryMassGrams": 17.8,
+          "sigmaDryGrams": 0.9
+        }
+      },
+      "emptyRigFreqHz": 14,
+      "emptyRigToleranceFrac": 0.005,
+      "fluidDensityGPerMl": 1.05,
+      "freqBandHz": [
+        3,
+        25
+      ],
+      "massMapA": 0.00510204081632653,
+      "massMapB": 0.00018,
+      "maxJitterCv": 0.1,
+      "maxSplitHalfDisagreementHz": 0.15,
+      "maxSplitHalfRelDrift": 0.015,
+      "minAxisDominance": 0.9,
+      "minCycles": 15,
+      "minR2": 0.92,
+      "minSampleRateHz": 100,
+      "minSnrDb": 15,
+      "sigmaFFloorHz": 0.015,
+      "transientDropSec": 0.5,
+      "zetaBand": [
+        0.001,
+        0.25
+      ]
+    },
+    "schema_version": 2,
+    "strata": {
+      "maternity_cotton_v1|PARTIAL|HIGH": {
+        "alphaG": 0.7913191462581998,
+        "archetypeId": "maternity_cotton_v1",
+        "betaG": 0.921927194422113,
+        "clusterCount": 9,
+        "clusterScores": [
+          0.2007879138313457,
+          0.3720000173908078,
+          0.44842575166686893,
+          0.654972455235928,
+          0.675404651446722,
+          0.9004064861699113,
+          1.223189860719619,
+          1.8034464990867636,
+          2.5200234280274616
+        ],
+        "deltaF": 0,
+        "fStratum": "HIGH",
+        "floorMl": 164.37875404255524,
+        "fuseOk": true,
+        "padCount": 72,
+        "penetrationClass": "PARTIAL",
+        "rhoAM": null,
+        "sParam": 0.037749320847158256,
+        "sTab": 0.22082093814434942
+      },
+      "maternity_cotton_v1|PARTIAL|LOW": {
+        "alphaG": 0.7913191462581998,
+        "archetypeId": "maternity_cotton_v1",
+        "betaG": 0.921927194422113,
+        "clusterCount": 9,
+        "clusterScores": [
+          0.23807999596629453,
+          0.31502336751096316,
+          0.4468834539413303,
+          0.7582177038319179,
+          1.027361717689486,
+          1.092232952579987,
+          1.1364479037823365,
+          1.217749034454471,
+          1.4623304749716899
+        ],
+        "deltaF": -0.5499420239088365,
+        "fStratum": "LOW",
+        "floorMl": 95.9521663416543,
+        "fuseOk": false,
+        "padCount": 36,
+        "penetrationClass": "PARTIAL",
+        "rhoAM": null,
+        "sParam": 0.0402806673964707,
+        "sTab": 0.23813052572054033
+      },
+      "maternity_cotton_v1|PARTIAL|MID": {
+        "alphaG": 0.7913191462581998,
+        "archetypeId": "maternity_cotton_v1",
+        "betaG": 0.921927194422113,
+        "clusterCount": 9,
+        "clusterScores": [
+          0.008455680152967961,
+          0.03212002288582948,
+          0.3307923392994699,
+          0.4796920176019376,
+          0.7447632726564617,
+          0.7840527990429191,
+          0.8654994749542072,
+          0.9358662958435859,
+          1.8411639240039426
+        ],
+        "deltaF": -0.23300560710498663,
+        "fStratum": "MID",
+        "floorMl": 131.44070776335164,
+        "fuseOk": false,
+        "padCount": 58,
+        "penetrationClass": "PARTIAL",
+        "rhoAM": null,
+        "sParam": 0.038296408552809635,
+        "sTab": 0.1837029549883241
+      },
+      "maternity_cotton_v1|SHALLOW|HIGH": {
+        "alphaG": 0.6319835742999063,
+        "archetypeId": "maternity_cotton_v1",
+        "betaG": 0.8337644452896896,
+        "clusterCount": 9,
+        "clusterScores": [
+          0.07057788326717385,
+          0.076500784619921,
+          0.4327036889496426,
+          0.6375235242950844,
+          1.0279875746703195,
+          1.1107932750699125,
+          1.9226179414656153,
+          2.112920776191394,
+          2.591642260704042
+        ],
+        "deltaF": 0,
+        "fStratum": "HIGH",
+        "floorMl": 164.37875404255524,
+        "fuseOk": true,
+        "padCount": 90,
+        "penetrationClass": "SHALLOW",
+        "rhoAM": null,
+        "sParam": 0.03710340590132275,
+        "sTab": 0.17282688775726554
+      },
+      "maternity_cotton_v1|SHALLOW|LOW": {
+        "alphaG": 0.6319835742999063,
+        "archetypeId": "maternity_cotton_v1",
+        "betaG": 0.8337644452896896,
+        "clusterCount": 9,
+        "clusterScores": [
+          0.12343964940494313,
+          0.5844822476111435,
+          0.6363333487845094,
+          0.6836469975393551,
+          0.8018442785015079,
+          0.952217851646368,
+          1.2082005097553705,
+          1.3964740931288477,
+          1.6247313026918369
+        ],
+        "deltaF": -0.5499420239088365,
+        "fStratum": "LOW",
+        "floorMl": 95.9521663416543,
+        "fuseOk": false,
+        "padCount": 36,
+        "penetrationClass": "SHALLOW",
+        "rhoAM": null,
+        "sParam": 0.04005252238918295,
+        "sTab": 0.1773366500612175
+      },
+      "maternity_cotton_v1|SHALLOW|MID": {
+        "alphaG": 0.6319835742999063,
+        "archetypeId": "maternity_cotton_v1",
+        "betaG": 0.8337644452896896,
+        "clusterCount": 9,
+        "clusterScores": [
+          0.19879268883163578,
+          0.6433575913115456,
+          0.8267606087106987,
+          0.8457546791987157,
+          1.0872670732514742,
+          1.256787809371876,
+          1.417184855758352,
+          1.7252972527379018,
+          2.1344063232319663
+        ],
+        "deltaF": -0.23300560710498663,
+        "fStratum": "MID",
+        "floorMl": 131.44070776335164,
+        "fuseOk": false,
+        "padCount": 66,
+        "penetrationClass": "SHALLOW",
+        "rhoAM": null,
+        "sParam": 0.03790197823199093,
+        "sTab": 0.21377118989810157
+      },
+      "maternity_cotton_v1|THROUGH|HIGH": {
+        "alphaG": 0.833723543022747,
+        "archetypeId": "maternity_cotton_v1",
+        "betaG": 1.0217824246331357,
+        "clusterCount": 9,
+        "clusterScores": [
+          0.38009134491705854,
+          0.391232347630872,
+          0.40585810566214453,
+          0.41186458537676146,
+          0.5853525930496398,
+          0.6743728265234874,
+          0.7370328155630632,
+          1.1945856221664526,
+          1.6101377908204069
+        ],
+        "deltaF": 0,
+        "fStratum": "HIGH",
+        "floorMl": 164.37875404255524,
+        "fuseOk": true,
+        "padCount": 79,
+        "penetrationClass": "THROUGH",
+        "rhoAM": null,
+        "sParam": 0.037462849815656854,
+        "sTab": 0.2225318642543513
+      },
+      "maternity_cotton_v1|THROUGH|LOW": {
+        "alphaG": 0.833723543022747,
+        "archetypeId": "maternity_cotton_v1",
+        "betaG": 1.0217824246331357,
+        "clusterCount": 9,
+        "clusterScores": [
+          0.05711316981395207,
+          0.19516677849958258,
+          0.22223252319209014,
+          0.23798919308174618,
+          0.7011751485455275,
+          1.286951186429747,
+          1.2974485324676306,
+          1.4481786732571216,
+          1.7491935429120216
+        ],
+        "deltaF": -0.5499420239088365,
+        "fStratum": "LOW",
+        "floorMl": 95.9521663416543,
+        "fuseOk": false,
+        "padCount": 36,
+        "penetrationClass": "THROUGH",
+        "rhoAM": null,
+        "sParam": 0.04021355883687798,
+        "sTab": 0.20365144787190162
+      },
+      "maternity_cotton_v1|THROUGH|MID": {
+        "alphaG": 0.833723543022747,
+        "archetypeId": "maternity_cotton_v1",
+        "betaG": 1.0217824246331357,
+        "clusterCount": 9,
+        "clusterScores": [
+          0.06163290386572861,
+          0.08547049112076324,
+          0.12243361767016236,
+          0.21120263920665383,
+          0.2944371429959931,
+          1.0673316632894314,
+          1.1747219353848766,
+          1.6900797585097416,
+          1.9537629122004476
+        ],
+        "deltaF": -0.23300560710498663,
+        "fStratum": "MID",
+        "floorMl": 131.44070776335164,
+        "fuseOk": false,
+        "padCount": 60,
+        "penetrationClass": "THROUGH",
+        "rhoAM": null,
+        "sParam": 0.03820890981122891,
+        "sTab": 0.21765674500062432
+      }
+    },
+    "validation_status": "SYNTHETIC_PLUMBING"
+  },
+  "canonicalPayloadJson": "{\"alpha_nominal\":0.1,\"archetypes\":{\"maternity_cotton_v1\":{\"archetypeId\":\"maternity_cotton_v1\",\"clusterCount\":9,\"qSigma\":1.1755818273754226,\"sessionCount\":45,\"sessionCoverageCpLower95\":0.8366116189005197,\"sessionEmpiricalCoverage\":0.9333333333333333,\"tauHat\":0.0980584480440846,\"tauUB\":0.1677795607834701,\"tauUBMethod\":\"CHI_SQUARE_95\"}},\"bundle_id\":\"triveni-synthetic-bench-v2\",\"bundle_serial\":1,\"cluster_inventory\":[{\"clusterKey\":\"LOT_A::Realme_C11\",\"day\":\"2026-12-08\",\"lotId\":\"LOT_A\",\"padCount\":73,\"phoneModel\":\"Realme_C11\",\"sessionCount\":5},{\"clusterKey\":\"LOT_A::Redmi_9A\",\"day\":\"2026-12-02\",\"lotId\":\"LOT_A\",\"padCount\":66,\"phoneModel\":\"Redmi_9A\",\"sessionCount\":5},{\"clusterKey\":\"LOT_A::Samsung_M01\",\"day\":\"2026-12-01\",\"lotId\":\"LOT_A\",\"padCount\":72,\"phoneModel\":\"Samsung_M01\",\"sessionCount\":5},{\"clusterKey\":\"LOT_B::Realme_C11\",\"day\":\"2026-12-03\",\"lotId\":\"LOT_B\",\"padCount\":66,\"phoneModel\":\"Realme_C11\",\"sessionCount\":5},{\"clusterKey\":\"LOT_B::Redmi_9A\",\"day\":\"2026-12-13\",\"lotId\":\"LOT_B\",\"padCount\":70,\"phoneModel\":\"Redmi_9A\",\"sessionCount\":5},{\"clusterKey\":\"LOT_B::Samsung_M01\",\"day\":\"2026-12-09\",\"lotId\":\"LOT_B\",\"padCount\":68,\"phoneModel\":\"Samsung_M01\",\"sessionCount\":5},{\"clusterKey\":\"LOT_C::Realme_C11\",\"day\":\"2026-12-02\",\"lotId\":\"LOT_C\",\"padCount\":68,\"phoneModel\":\"Realme_C11\",\"sessionCount\":5},{\"clusterKey\":\"LOT_C::Redmi_9A\",\"day\":\"2026-12-17\",\"lotId\":\"LOT_C\",\"padCount\":65,\"phoneModel\":\"Redmi_9A\",\"sessionCount\":5},{\"clusterKey\":\"LOT_C::Samsung_M01\",\"day\":\"2026-12-10\",\"lotId\":\"LOT_C\",\"padCount\":66,\"phoneModel\":\"Samsung_M01\",\"sessionCount\":5}],\"content_sha256\":\"a12324dd2829f546c1335a5a3182b1718988622edd485f06d539076337528419\",\"data_provenance\":\"SYNTHETIC\",\"min_app\":\"1.0.0\",\"resonance_config\":{\"dryMassTable\":{\"maternity_cotton_v1|LOT_A\":{\"dryMassGrams\":18,\"sigmaDryGrams\":0.8},\"maternity_cotton_v1|LOT_B\":{\"dryMassGrams\":18.4,\"sigmaDryGrams\":0.8},\"maternity_cotton_v1|LOT_C\":{\"dryMassGrams\":17.8,\"sigmaDryGrams\":0.9}},\"emptyRigFreqHz\":14,\"emptyRigToleranceFrac\":0.005,\"fluidDensityGPerMl\":1.05,\"freqBandHz\":[3,25],\"massMapA\":0.00510204081632653,\"massMapB\":0.00018,\"maxJitterCv\":0.1,\"maxSplitHalfDisagreementHz\":0.15,\"maxSplitHalfRelDrift\":0.015,\"minAxisDominance\":0.9,\"minCycles\":15,\"minR2\":0.92,\"minSampleRateHz\":100,\"minSnrDb\":15,\"sigmaFFloorHz\":0.015,\"transientDropSec\":0.5,\"zetaBand\":[0.001,0.25]},\"schema_version\":2,\"strata\":{\"maternity_cotton_v1|PARTIAL|HIGH\":{\"alphaG\":0.7913191462581998,\"archetypeId\":\"maternity_cotton_v1\",\"betaG\":0.921927194422113,\"clusterCount\":9,\"clusterScores\":[0.2007879138313457,0.3720000173908078,0.44842575166686893,0.654972455235928,0.675404651446722,0.9004064861699113,1.223189860719619,1.8034464990867636,2.5200234280274616],\"deltaF\":0,\"fStratum\":\"HIGH\",\"floorMl\":164.37875404255524,\"fuseOk\":true,\"padCount\":72,\"penetrationClass\":\"PARTIAL\",\"rhoAM\":null,\"sParam\":0.037749320847158256,\"sTab\":0.22082093814434942},\"maternity_cotton_v1|PARTIAL|LOW\":{\"alphaG\":0.7913191462581998,\"archetypeId\":\"maternity_cotton_v1\",\"betaG\":0.921927194422113,\"clusterCount\":9,\"clusterScores\":[0.23807999596629453,0.31502336751096316,0.4468834539413303,0.7582177038319179,1.027361717689486,1.092232952579987,1.1364479037823365,1.217749034454471,1.4623304749716899],\"deltaF\":-0.5499420239088365,\"fStratum\":\"LOW\",\"floorMl\":95.9521663416543,\"fuseOk\":false,\"padCount\":36,\"penetrationClass\":\"PARTIAL\",\"rhoAM\":null,\"sParam\":0.0402806673964707,\"sTab\":0.23813052572054033},\"maternity_cotton_v1|PARTIAL|MID\":{\"alphaG\":0.7913191462581998,\"archetypeId\":\"maternity_cotton_v1\",\"betaG\":0.921927194422113,\"clusterCount\":9,\"clusterScores\":[0.008455680152967961,0.03212002288582948,0.3307923392994699,0.4796920176019376,0.7447632726564617,0.7840527990429191,0.8654994749542072,0.9358662958435859,1.8411639240039426],\"deltaF\":-0.23300560710498663,\"fStratum\":\"MID\",\"floorMl\":131.44070776335164,\"fuseOk\":false,\"padCount\":58,\"penetrationClass\":\"PARTIAL\",\"rhoAM\":null,\"sParam\":0.038296408552809635,\"sTab\":0.1837029549883241},\"maternity_cotton_v1|SHALLOW|HIGH\":{\"alphaG\":0.6319835742999063,\"archetypeId\":\"maternity_cotton_v1\",\"betaG\":0.8337644452896896,\"clusterCount\":9,\"clusterScores\":[0.07057788326717385,0.076500784619921,0.4327036889496426,0.6375235242950844,1.0279875746703195,1.1107932750699125,1.9226179414656153,2.112920776191394,2.591642260704042],\"deltaF\":0,\"fStratum\":\"HIGH\",\"floorMl\":164.37875404255524,\"fuseOk\":true,\"padCount\":90,\"penetrationClass\":\"SHALLOW\",\"rhoAM\":null,\"sParam\":0.03710340590132275,\"sTab\":0.17282688775726554},\"maternity_cotton_v1|SHALLOW|LOW\":{\"alphaG\":0.6319835742999063,\"archetypeId\":\"maternity_cotton_v1\",\"betaG\":0.8337644452896896,\"clusterCount\":9,\"clusterScores\":[0.12343964940494313,0.5844822476111435,0.6363333487845094,0.6836469975393551,0.8018442785015079,0.952217851646368,1.2082005097553705,1.3964740931288477,1.6247313026918369],\"deltaF\":-0.5499420239088365,\"fStratum\":\"LOW\",\"floorMl\":95.9521663416543,\"fuseOk\":false,\"padCount\":36,\"penetrationClass\":\"SHALLOW\",\"rhoAM\":null,\"sParam\":0.04005252238918295,\"sTab\":0.1773366500612175},\"maternity_cotton_v1|SHALLOW|MID\":{\"alphaG\":0.6319835742999063,\"archetypeId\":\"maternity_cotton_v1\",\"betaG\":0.8337644452896896,\"clusterCount\":9,\"clusterScores\":[0.19879268883163578,0.6433575913115456,0.8267606087106987,0.8457546791987157,1.0872670732514742,1.256787809371876,1.417184855758352,1.7252972527379018,2.1344063232319663],\"deltaF\":-0.23300560710498663,\"fStratum\":\"MID\",\"floorMl\":131.44070776335164,\"fuseOk\":false,\"padCount\":66,\"penetrationClass\":\"SHALLOW\",\"rhoAM\":null,\"sParam\":0.03790197823199093,\"sTab\":0.21377118989810157},\"maternity_cotton_v1|THROUGH|HIGH\":{\"alphaG\":0.833723543022747,\"archetypeId\":\"maternity_cotton_v1\",\"betaG\":1.0217824246331357,\"clusterCount\":9,\"clusterScores\":[0.38009134491705854,0.391232347630872,0.40585810566214453,0.41186458537676146,0.5853525930496398,0.6743728265234874,0.7370328155630632,1.1945856221664526,1.6101377908204069],\"deltaF\":0,\"fStratum\":\"HIGH\",\"floorMl\":164.37875404255524,\"fuseOk\":true,\"padCount\":79,\"penetrationClass\":\"THROUGH\",\"rhoAM\":null,\"sParam\":0.037462849815656854,\"sTab\":0.2225318642543513},\"maternity_cotton_v1|THROUGH|LOW\":{\"alphaG\":0.833723543022747,\"archetypeId\":\"maternity_cotton_v1\",\"betaG\":1.0217824246331357,\"clusterCount\":9,\"clusterScores\":[0.05711316981395207,0.19516677849958258,0.22223252319209014,0.23798919308174618,0.7011751485455275,1.286951186429747,1.2974485324676306,1.4481786732571216,1.7491935429120216],\"deltaF\":-0.5499420239088365,\"fStratum\":\"LOW\",\"floorMl\":95.9521663416543,\"fuseOk\":false,\"padCount\":36,\"penetrationClass\":\"THROUGH\",\"rhoAM\":null,\"sParam\":0.04021355883687798,\"sTab\":0.20365144787190162},\"maternity_cotton_v1|THROUGH|MID\":{\"alphaG\":0.833723543022747,\"archetypeId\":\"maternity_cotton_v1\",\"betaG\":1.0217824246331357,\"clusterCount\":9,\"clusterScores\":[0.06163290386572861,0.08547049112076324,0.12243361767016236,0.21120263920665383,0.2944371429959931,1.0673316632894314,1.1747219353848766,1.6900797585097416,1.9537629122004476],\"deltaF\":-0.23300560710498663,\"fStratum\":\"MID\",\"floorMl\":131.44070776335164,\"fuseOk\":false,\"padCount\":60,\"penetrationClass\":\"THROUGH\",\"rhoAM\":null,\"sParam\":0.03820890981122891,\"sTab\":0.21765674500062432}},\"validation_status\":\"SYNTHETIC_PLUMBING\"}",
+  "contentSha256": "a12324dd2829f546c1335a5a3182b1718988622edd485f06d539076337528419",
+  "keyId": "triveni-pipeline-p256-v1",
+  "verifiedAtIso": "2026-12-02T18:56:47.194Z",
+  "generationNote": "Verified at build time by scripts/generate-demo-bundle.ts through BundleLoader (ECDSA P-256 signature, content hash, schema, min_app, rollback, sanity). SYNTHETIC_PLUMBING only.",
+  "samplePadSummary": "[50.0, 157.6] mL labels=GUARANTEED guarantee=true"
+}

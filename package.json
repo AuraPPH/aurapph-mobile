@@ -1,0 +1,35 @@
+{
+  "dependencies": {
+    "@capacitor/camera": "^9.0.0",
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/haptics": "^9.0.0",
+    "@tailwindcss/vite": "^4.3.3",
+    "@vitejs/plugin-react": "^6.1.1",
+    "lucide-react": "^0.546.0",
+    "react": "^19.0.1",
+    "react-dom": "^19.0.1",
+    "tailwindcss": "^4.3.3",
+    "vite": "^8.3.0"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/cli": "^9.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "tsx": "^4.21.0",
+    "typescript": "^7.0.2"
+  },
+  "name": "aurapph-mobile",
+  "private": true,
+  "scripts": {
+    "build": "vite build",
+    "cap:sync": "cap sync android",
+    "dev": "vite --port=3000 --host=0.0.0.0",
+    "generate-bundle": "tsx scripts/generate-demo-bundle.ts",
+    "lint": "tsc --noEmit",
+    "preview": "vite preview",
+    "test": "tsx scripts/run-tests.ts"
+  },
+  "type": "module",
+  "version": "1.0.0"
+}
