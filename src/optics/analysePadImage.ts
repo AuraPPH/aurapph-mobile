@@ -43,6 +43,10 @@ export interface OpticsResult {
   readonly brightness: number;
   readonly blurScore: number;
   readonly meanRedRatio: number;
+  /** Blood-Signal Index: green-minus-red absorbance vs the pad's clean margin. */
+  readonly bsiMean: number;
+  /** Clipped-highlight fraction: specular pooling (free fluid) signal. */
+  readonly specularFraction: number;
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -74,12 +78,39 @@ export function analysePadPixels(frame: PixelFrame): OpticsResult {
       brightness: 0,
       blurScore: 0,
       meanRedRatio: 0,
+      bsiMean: 0,
+      specularFraction: 0,
     };
   }
+
+  // Clean-margin reference (TRIVENI BSI): median border colour of the pad's
+  // own unstained margin. BSI = A_green - A_red = ln(R/Rclean) - ln(G/Gclean);
+  // haemoglobin absorbs ~170x more green (542 nm) than red (660 nm).
+  const borderRs: number[] = [];
+  const borderGs: number[] = [];
+  const border = Math.max(1, Math.min(4, Math.floor(width / 4)));
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (x < border || y < border || x >= width - border || y >= height - border) {
+        const i = (y * width + x) * 4;
+        borderRs.push(data[i]);
+        borderGs.push(data[i + 1]);
+      }
+    }
+  }
+  const medianOf = (values: number[]) => {
+    if (values.length === 0) return 255;
+    const sorted = [...values].sort((a, b) => a - b);
+    return sorted[Math.floor(sorted.length / 2)];
+  };
+  const cleanR = Math.max(1, medianOf(borderRs));
+  const cleanG = Math.max(1, medianOf(borderGs));
 
   let brightnessSum = 0;
   let stainPixels = 0;
   let darkPoolPixels = 0;
+  let specularPixels = 0;
+  let bsiSum = 0;
   let redRatioSum = 0;
   let gradientSum = 0;
   let gradientCount = 0;
@@ -91,9 +122,12 @@ export function analysePadPixels(frame: PixelFrame): OpticsResult {
       const g = data[i + 1];
       const b = data[i + 2];
       brightnessSum += (r + g + b) / 3;
+      if (r > 245 && g > 245 && b > 245) specularPixels++;
 
-      if (isBloodPixel(r, g, b)) {
+      const bsi = Math.log(Math.max(1, r) / cleanR) - Math.log(Math.max(1, g) / cleanG);
+      if (isBloodPixel(r, g, b) || (bsi > 0.45 && r > g && r > 50)) {
         stainPixels++;
+        bsiSum += bsi;
         redRatioSum += r / (g + b + 1);
         if (r < 95 && r > g + 12) darkPoolPixels++;
       }
@@ -110,6 +144,8 @@ export function analysePadPixels(frame: PixelFrame): OpticsResult {
   const brightness = brightnessSum / pixelCount;
   const stainFraction = stainPixels / pixelCount;
   const darkPoolFraction = darkPoolPixels / pixelCount;
+  const specularFraction = specularPixels / pixelCount;
+  const bsiMean = stainPixels > 0 ? bsiSum / stainPixels : 0;
   const meanRedRatio = stainPixels > 0 ? redRatioSum / stainPixels : 0;
   const blurScore = gradientCount > 0 ? gradientSum / gradientCount : 0;
 
@@ -123,10 +159,12 @@ export function analysePadPixels(frame: PixelFrame): OpticsResult {
   const captureFailed = gateFailures.length > 0;
 
   const fStratum: BloodFractionStratum =
-    meanRedRatio >= 1.35 ? 'HIGH' : meanRedRatio >= 1.12 ? 'MID' : 'LOW';
+    bsiMean >= 0.85 ? 'HIGH' : bsiMean >= 0.45 ? 'MID' : 'LOW';
 
   const opticsSaturated: SaturationInput =
-    stainFraction >= 0.78 || darkPoolFraction >= 0.35 ? 'AMBIGUOUS' : false;
+    stainFraction >= 0.78 || darkPoolFraction >= 0.35 || specularFraction >= 0.35
+      ? 'AMBIGUOUS'
+      : false;
 
   let sigmaLogArea = 0.04;
   if (brightness < 90 || brightness > 215) sigmaLogArea += 0.03;
@@ -149,7 +187,25 @@ export function analysePadPixels(frame: PixelFrame): OpticsResult {
     brightness: Math.round(brightness),
     blurScore: Math.round(blurScore * 10) / 10,
     meanRedRatio: Math.round(meanRedRatio * 100) / 100,
+    bsiMean: Math.round(bsiMean * 100) / 100,
+    specularFraction: Math.round(specularFraction * 1000) / 1000,
   };
+}
+
+/**
+ * Penetration class from underside/top stain areas (TRIVENI Stream 1).
+ * PE-backed pads return null (UNKNOWN) — never zero penetration.
+ */
+export function penetrationClassFromAreas(
+  topAreaCm2: number,
+  undersideAreaCm2: number,
+  peBacked: boolean,
+): 'SHALLOW' | 'PARTIAL' | 'THROUGH' | null {
+  if (peBacked || topAreaCm2 <= 0) return null;
+  const ratio = undersideAreaCm2 / topAreaCm2;
+  if (ratio < 0.15) return 'SHALLOW';
+  if (ratio < 0.55) return 'PARTIAL';
+  return 'THROUGH';
 }
 
 /** Draws an image source to a bounded canvas and analyses it. Browser-only. */
@@ -178,6 +234,8 @@ export function analysePadImageSource(
       brightness: 0,
       blurScore: 0,
       meanRedRatio: 0,
+      bsiMean: 0,
+      specularFraction: 0,
     };
   }
   ctx.drawImage(source, 0, 0, width, height);

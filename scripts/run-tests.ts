@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 
-import { analysePadPixels, makeDemoPadFrame } from '../src/optics/analysePadImage';
+import {
+  analysePadPixels,
+  makeDemoPadFrame,
+  penetrationClassFromAreas,
+} from '../src/optics/analysePadImage';
 import {
   estimatePad,
   evaluateSession,
@@ -33,6 +37,17 @@ const areas = [0.1, 0.3, 0.6].map((f) => {
   return result.areaCm2;
 });
 assert.ok(areas[0] < areas[1] && areas[1] < areas[2], `areas must grow: ${areas}`);
+
+// TRIVENI BSI: demo blood stain carries a strong green-red absorbance signal.
+const bsiCheck = analysePadPixels(makeDemoPadFrame(0.34));
+assert.ok(bsiCheck.bsiMean > 0.5, `expected BSI > 0.5, got ${bsiCheck.bsiMean}`);
+assert.equal(bsiCheck.fStratum, 'HIGH');
+
+// Penetration ratio classes; PE-backed pads stay UNKNOWN.
+assert.equal(penetrationClassFromAreas(100, 10, false), 'SHALLOW');
+assert.equal(penetrationClassFromAreas(100, 40, false), 'PARTIAL');
+assert.equal(penetrationClassFromAreas(100, 80, false), 'THROUGH');
+assert.equal(penetrationClassFromAreas(100, 80, true), null);
 
 // Optics: blank frame is rejected, never guessed.
 const blank = analysePadPixels({

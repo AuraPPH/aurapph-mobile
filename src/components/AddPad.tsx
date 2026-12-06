@@ -8,6 +8,7 @@ import {
   demoFrameToDataUrl,
   loadImageFromDataUrl,
   makeDemoPadFrame,
+  penetrationClassFromAreas,
   type OpticsResult,
 } from '../optics/analysePadImage';
 import { ARCHETYPE_ID } from '../triveni/demoBundle';
@@ -44,6 +45,7 @@ export function AddPad({
   const [optics, setOptics] = useState<OpticsResult | null>(null);
   const [sourceLabel, setSourceLabel] = useState<string>('');
   const [penetration, setPenetration] = useState<PenetrationClass>('PARTIAL');
+  const [undersideArea, setUndersideArea] = useState<number | null>(null);
   const [nurseSaturation, setNurseSaturation] = useState<NurseSaturation>('no');
   const [isNonPad, setIsNonPad] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -56,7 +58,44 @@ export function AddPad({
     setPreviewUrl(null);
     setOptics(null);
     setSourceLabel('');
+    setUndersideArea(null);
     setError(null);
+  };
+
+  const applyUnderside = (under: OpticsResult) => {
+    if (!optics?.areaCm2 || under.areaCm2 === null) {
+      setError(t('Underside photo could not be assessed. Choose manually below.', 'नीचे की फ़ोटो आँकी नहीं जा सकी। नीचे स्वयं चुनें।'));
+      return;
+    }
+    setUndersideArea(under.areaCm2);
+    const computed = penetrationClassFromAreas(optics.areaCm2, under.areaCm2, false);
+    if (computed) setPenetration(computed);
+  };
+
+  const takeUndersidePhoto = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const photo = await Camera.getPhoto({
+        quality: 85,
+        allowEditing: false,
+        resultType: CameraResultType.DataUrl,
+        source: CameraSource.Camera,
+      });
+      if (photo.dataUrl) {
+        const img = await loadImageFromDataUrl(photo.dataUrl);
+        applyUnderside(analysePadImageSource(img, img.naturalWidth, img.naturalHeight));
+      }
+    } catch {
+      setError(t('Underside camera unavailable. Choose manually below.', 'नीचे का कैमरा उपलब्ध नहीं। नीचे स्वयं चुनें।'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const useDemoUnderside = () => {
+    if (!optics) return;
+    applyUnderside(analysePadPixels(makeDemoPadFrame(Math.max(0.05, optics.stainFraction * 0.45), 21 + padNumber)));
   };
 
   const analyseDataUrl = async (dataUrl: string, label: string) => {
@@ -279,6 +318,29 @@ export function AddPad({
                 <p className="font-mono text-[11px] tracking-[0.12em] uppercase text-[#525855] mb-2">
                   {t('Step 2 · Flip the pad. How far through?', 'चरण 2 · पैड पलटें। कितना आर-पार?')}
                 </p>
+                <div className="grid grid-cols-2 gap-2 mb-3">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void takeUndersidePhoto()}
+                    className="min-h-[52px] border border-[#141716] bg-[#F4F2EC] font-mono text-xs font-semibold uppercase disabled:opacity-50"
+                  >
+                    {t('Underside photo', 'नीचे की फ़ोटो')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={useDemoUnderside}
+                    className="min-h-[52px] border border-[#CFCAC0] bg-[#F4F2EC] font-mono text-xs font-semibold uppercase"
+                  >
+                    {t('Demo underside', 'डेमो नीचे')}
+                  </button>
+                </div>
+                {undersideArea !== null && optics.areaCm2 !== null && (
+                  <p className="font-mono text-[11px] uppercase text-[#525855] mb-3">
+                    {t('Underside stain', 'नीचे का दाग')} {undersideArea} cm² ·{' '}
+                    {t('ratio', 'अनुपात')} {(undersideArea / optics.areaCm2).toFixed(2)} · BSI {optics.bsiMean}
+                  </p>
+                )}
                 <div className="space-y-2">
                   {PEN_OPTIONS.map((opt) => (
                     <button

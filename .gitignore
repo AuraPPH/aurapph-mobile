@@ -12,3 +12,6 @@ android/app/src/main/assets/capacitor.plugins.json
 android/capacitor-cordova-android-plugins
 *.apk
 *.aab
+
+# Rust
+rust/**/target/
