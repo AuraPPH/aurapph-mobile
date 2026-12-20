@@ -135,6 +135,53 @@ const bypass = evaluateSession([
 assert.equal(bypass.stickyState, 'RED');
 assert.equal(bypass.emergencyBypassActive, true);
 
+// Optics edge cases: degenerate frames are rejected as GREY, never guessed.
+for (const [label, frame] of [
+  ['zero-size', { data: new Uint8ClampedArray(0), width: 0, height: 0 }],
+  ['truncated buffer', { data: new Uint8ClampedArray(100), width: 64, height: 64 }],
+  ['negative width', { data: new Uint8ClampedArray(64), width: -4, height: 4 }],
+] as const) {
+  const result = analysePadPixels(frame);
+  assert.equal(result.captureFailed, true, `${label} frame must fail capture`);
+  assert.deepEqual(result.gateFailures, ['EMPTY_FRAME'], `${label} frame gate`);
+  assert.equal(result.areaCm2, null, `${label} frame must not invent an area`);
+  assert.equal(result.sigmaLogArea, null);
+}
+
+// Optics gates: all-black and all-white frames fail with named gates.
+const blackFrame = analysePadPixels({
+  data: new Uint8ClampedArray(64 * 64 * 4).fill(0),
+  width: 64,
+  height: 64,
+});
+assert.ok(blackFrame.gateFailures.includes('TOO_DARK'));
+assert.equal(blackFrame.areaCm2, null);
+const whiteFrame = analysePadPixels({
+  data: new Uint8ClampedArray(64 * 64 * 4).fill(255),
+  width: 64,
+  height: 64,
+});
+assert.ok(whiteFrame.gateFailures.includes('OVEREXPOSED'));
+assert.ok(whiteFrame.gateFailures.includes('NO_STAIN_FOUND'));
+assert.equal(whiteFrame.areaCm2, null);
+
+// Penetration boundaries: no top stain is UNKNOWN; class edges are inclusive upward.
+assert.equal(penetrationClassFromAreas(0, 0, false), null);
+assert.equal(penetrationClassFromAreas(100, 15, false), 'PARTIAL');
+assert.equal(penetrationClassFromAreas(100, 55, false), 'THROUGH');
+
+// Engine labels: GREY carries no numbers; FLOOR is labelled and unbounded above.
+assert.deepEqual(grey.labels, ['GREY']);
+assert.equal(grey.loMl, null);
+assert.equal(grey.hiMl, null);
+assert.equal(grey.guarantee, false);
+const zeroArea = estimatePad(padObs({ areaCm2: 0 }));
+assert.equal(zeroArea.status, 'GREY', 'zero area must be GREY, never a zero estimate');
+assert.equal(zeroArea.loMl, null);
+assert.ok(floor.labels.includes('FLOOR'));
+assert.equal(floor.floorOnly, true);
+assert.ok(floor.loMl !== null && floor.loMl > 0);
+
 console.log('All AuraPPH mobile tests passed.');
 console.log(`demo areas: ${areas.join(', ')} cm2`);
 console.log(`sample pad: ${sample.loMl?.toFixed(1)}-${sample.hiMl?.toFixed(1)} mL labels=${sample.labels.join(',')}`);
