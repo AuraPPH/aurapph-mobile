@@ -12,6 +12,7 @@ import {
   sessionRangeDisplay,
   shadowSuggestion,
 } from '../src/session';
+import { canonicalJson, utf8Bytes } from '../src/triveni/bundle/canonicalJson';
 import { DEMO_BUNDLE } from '../src/triveni/demoBundle';
 import type { PadObs } from '../src/triveni/engine/types';
 
@@ -181,6 +182,39 @@ assert.equal(zeroArea.loMl, null);
 assert.ok(floor.labels.includes('FLOOR'));
 assert.equal(floor.floorOnly, true);
 assert.ok(floor.loMl !== null && floor.loMl > 0);
+
+// Canonical JSON: valid payloads serialize byte-identically to the backend
+// (sorted keys, -0 normalized, undefined object properties omitted).
+assert.equal(canonicalJson({ b: 1, a: { d: 4, c: 3 } }), '{"a":{"c":3,"d":4},"b":1}');
+assert.equal(canonicalJson([3, 1, 2]), '[3,1,2]');
+assert.equal(canonicalJson({ v: -0, gone: undefined }), '{"v":0}');
+assert.equal(canonicalJson(null), 'null');
+assert.deepEqual([...utf8Bytes('{"a":1}')], [...new TextEncoder().encode('{"a":1}')]);
+
+// Canonical JSON hardening (parity with backend): non-plain objects must not
+// silently serialize as {} into a signed payload, and cycles fail clearly
+// instead of overflowing the stack.
+assert.throws(() => canonicalJson({ at: new Date(0) }), /non-plain object: Date/);
+assert.throws(() => canonicalJson(new Map([['a', 1]])), /non-plain object: Map/);
+assert.throws(() => canonicalJson(new Set([1])), /non-plain object: Set/);
+class Widget {
+  x = 1;
+}
+assert.throws(() => canonicalJson(new Widget()), /non-plain object: Widget/);
+const cyclic: Record<string, unknown> = { a: 1 };
+cyclic.self = cyclic;
+assert.throws(() => canonicalJson(cyclic), /circular/);
+const cyclicArr: unknown[] = [1];
+cyclicArr.push(cyclicArr);
+assert.throws(() => canonicalJson(cyclicArr), /circular/);
+
+// Null-prototype objects and shared (non-circular) references stay valid.
+const bare = Object.create(null) as Record<string, unknown>;
+bare.b = 2;
+bare.a = 1;
+assert.equal(canonicalJson(bare), '{"a":1,"b":2}');
+const shared = { v: 1 };
+assert.equal(canonicalJson({ x: shared, y: shared }), '{"x":{"v":1},"y":{"v":1}}');
 
 console.log('All AuraPPH mobile tests passed.');
 console.log(`demo areas: ${areas.join(', ')} cm2`);
