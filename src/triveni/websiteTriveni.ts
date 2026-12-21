@@ -145,10 +145,20 @@ export const SIMULATOR_MIN_ML = 100;
 export const SIMULATOR_MAX_ML = 1400;
 
 export function formatMl(value: number): string {
+  if (!Number.isFinite(value)) return '—';
   return Math.round(value).toLocaleString('en-US');
 }
 
+/** Clamp a simulator volume into [min, max]; non-finite input falls to min. */
+function clampVolume(value: number, min: number, max: number): number {
+  if (!Number.isFinite(value)) return min;
+  return Math.max(min, Math.min(max, value));
+}
+
 export function classifyStateByMidpoint(midpointMl: number): AlertStateId {
+  if (!Number.isFinite(midpointMl)) {
+    throw new Error(`classifyStateByMidpoint requires a finite midpoint, got ${midpointMl}`);
+  }
   if (midpointMl < 350) return 'BLUE';
   if (midpointMl <= 500) return 'AMBER';
   if (midpointMl <= 1000) return 'RED';
@@ -181,8 +191,9 @@ export function rangeFromVolume(
     halfWidthFraction += 0.06;
   }
 
-  const rawLow = volumeMl * (1 - halfWidthFraction);
-  const rawHigh = volumeMl * (1 + halfWidthFraction);
+  const volume = Number.isFinite(volumeMl) ? Math.max(0, volumeMl) : 0;
+  const rawLow = volume * (1 - halfWidthFraction);
+  const rawHigh = volume * (1 + halfWidthFraction);
 
   let lowMl = Math.max(50, Math.round(rawLow / 10) * 10);
   let highMl = Math.round(rawHigh / 10) * 10;
@@ -206,7 +217,7 @@ export function rangeFromVolume(
  * and capture conditions. Always returns a range (never a single mL value).
  */
 export function computeSimulation(input: SimulationInput): SimulationResult {
-  const clamped = Math.max(SIMULATOR_MIN_ML, Math.min(SIMULATOR_MAX_ML, input.trueVolumeMl));
+  const clamped = clampVolume(input.trueVolumeMl, SIMULATOR_MIN_ML, SIMULATOR_MAX_ML);
   const range = rangeFromVolume(clamped, input.lighting, input.tilted);
   const stateId = classifyStateByMidpoint(range.midpointMl);
   const state = ALERT_STATES[stateId];
@@ -232,7 +243,7 @@ export function computePadEstimate(
   lighting: LightingCondition,
   tilted: boolean
 ): RangeEstimate {
-  const clamped = Math.max(PAD_MIN_ML, Math.min(PAD_MAX_ML, padVolumeMl));
+  const clamped = clampVolume(padVolumeMl, PAD_MIN_ML, PAD_MAX_ML);
   return rangeFromVolume(clamped, lighting, tilted);
 }
 
@@ -253,9 +264,18 @@ export function summariseSession(
   pads: SessionPad[],
   vitalsAbnormal: boolean
 ): SessionSummary | null {
-  if (pads.length === 0) return null;
-  const lowMl = pads.reduce((sum, p) => sum + p.lowMl, 0);
-  const highMl = pads.reduce((sum, p) => sum + p.highMl, 0);
+  // Ignore pads with non-finite, negative, or inverted ranges: they cannot
+  // contribute a trustworthy bound, and NaN must never reach the headline.
+  const validPads = pads.filter(
+    (p) =>
+      Number.isFinite(p.lowMl) &&
+      Number.isFinite(p.highMl) &&
+      p.lowMl >= 0 &&
+      p.highMl >= p.lowMl,
+  );
+  if (validPads.length === 0) return null;
+  const lowMl = validPads.reduce((sum, p) => sum + p.lowMl, 0);
+  const highMl = validPads.reduce((sum, p) => sum + p.highMl, 0);
   const midpointMl = Math.round((lowMl + highMl) / 2);
   let stateId = classifyStateByMidpoint(midpointMl);
   // Shock-index override: abnormal vitals escalate one level regardless of volume.
@@ -272,7 +292,7 @@ export function summariseSession(
     rangeLabel: `${formatMl(lowMl)}–${formatMl(highMl)} mL`,
     state,
     showChecklist: stateId !== 'BLUE',
-    padCount: pads.length,
+    padCount: validPads.length,
   };
 }
 

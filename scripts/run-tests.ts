@@ -14,6 +14,7 @@ import {
 } from '../src/session';
 import { canonicalJson, utf8Bytes } from '../src/triveni/bundle/canonicalJson';
 import { DEMO_BUNDLE } from '../src/triveni/demoBundle';
+import { computeSimulation, formatMl, summariseSession } from '../src/triveni/websiteTriveni';
 import { SeededRng } from '../src/triveni/engine/rng';
 import { clopperPearsonUpperBound, studentTCdf } from '../src/triveni/engine/stats';
 import { computeMassBoundMode, validateMassUnlockEvidence } from '../src/triveni/resonance/shadow';
@@ -279,6 +280,14 @@ assert.equal(penetrationClassFromAreas(100, -5, false), null);
 assert.equal(penetrationClassFromAreas(100, 0, false), 'SHALLOW');
 const nanDemo = analysePadPixels(makeDemoPadFrame(NaN));
 assert.ok(Number.isFinite(nanDemo.stainFraction));
+
+// Website parity: non-finite simulator input never renders NaN / DARK RED,
+// and session summaries ignore invalid pads.
+const nanSim = computeSimulation({ trueVolumeMl: NaN, lighting: 'daylight', tilted: false });
+assert.ok(Number.isFinite(nanSim.lowMl) && nanSim.lowMl < nanSim.highMl);
+assert.equal(nanSim.state.id, 'BLUE');
+assert.equal(formatMl(Infinity), '—');
+assert.equal(summariseSession([{ lowMl: NaN, highMl: 100 }], false), null);
 
 console.log('All AuraPPH mobile tests passed.');
 console.log(`demo areas: ${areas.join(', ')} cm2`);
