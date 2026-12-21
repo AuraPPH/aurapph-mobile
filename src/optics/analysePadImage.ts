@@ -66,7 +66,14 @@ function isBloodPixel(r: number, g: number, b: number): boolean {
 export function analysePadPixels(frame: PixelFrame): OpticsResult {
   const { data, width, height } = frame;
   const pixelCount = width * height;
-  if (pixelCount <= 0 || data.length < pixelCount * 4) {
+  if (
+    !Number.isInteger(width) ||
+    !Number.isInteger(height) ||
+    width <= 0 ||
+    height <= 0 ||
+    !data ||
+    data.length < pixelCount * 4
+  ) {
     return {
       areaCm2: null,
       sigmaLogArea: null,
@@ -201,7 +208,15 @@ export function penetrationClassFromAreas(
   undersideAreaCm2: number,
   peBacked: boolean,
 ): 'SHALLOW' | 'PARTIAL' | 'THROUGH' | null {
-  if (peBacked || topAreaCm2 <= 0) return null;
+  if (
+    peBacked ||
+    !Number.isFinite(topAreaCm2) ||
+    !Number.isFinite(undersideAreaCm2) ||
+    topAreaCm2 <= 0 ||
+    undersideAreaCm2 < 0
+  ) {
+    return null;
+  }
   const ratio = undersideAreaCm2 / topAreaCm2;
   if (ratio < 0.15) return 'SHALLOW';
   if (ratio < 0.55) return 'PARTIAL';
@@ -262,10 +277,10 @@ export function makeDemoPadFrame(stainFraction: number, seed = 7): PixelFrame {
   const data = new Uint8ClampedArray(width * height * 4);
   const cx = width / 2;
   const cy = height / 2;
-  const target = clamp(stainFraction, 0.02, 0.9);
+  const target = clamp(Number.isFinite(stainFraction) ? stainFraction : 0.02, 0.02, 0.9);
   const rx = Math.sqrt((target * width * height) / Math.PI) * 1.35;
   const ry = Math.sqrt((target * width * height) / Math.PI) / 1.35;
-  let rngState = seed;
+  let rngState = Number.isFinite(seed) ? seed : 7;
   const rand = () => {
     rngState = (rngState * 1103515245 + 12345) % 2147483648;
     return rngState / 2147483648;

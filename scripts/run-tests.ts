@@ -260,6 +260,26 @@ assert.throws(() => studentTCdf(NaN, 5));
 assert.throws(() => new SeededRng(NaN));
 assert.throws(() => new SeededRng(1).uniform(3, -2));
 
+// Optics fail-closed: NaN/fractional dimensions are EMPTY_FRAME (never NaN
+// metrics), and unknown penetration areas stay UNKNOWN instead of THROUGH.
+for (const frame of [
+  { data: new Uint8ClampedArray(64), width: NaN, height: NaN },
+  { data: new Uint8ClampedArray(10000).fill(200), width: 10.5, height: 10 },
+  { data: new Uint8ClampedArray(64), width: Infinity, height: 4 },
+]) {
+  const result = analysePadPixels(frame);
+  assert.equal(result.captureFailed, true);
+  assert.deepEqual(result.gateFailures, ['EMPTY_FRAME']);
+  assert.ok(Number.isFinite(result.stainFraction));
+  assert.ok(Number.isFinite(result.brightness));
+}
+assert.equal(penetrationClassFromAreas(100, NaN, false), null);
+assert.equal(penetrationClassFromAreas(NaN, 10, false), null);
+assert.equal(penetrationClassFromAreas(100, -5, false), null);
+assert.equal(penetrationClassFromAreas(100, 0, false), 'SHALLOW');
+const nanDemo = analysePadPixels(makeDemoPadFrame(NaN));
+assert.ok(Number.isFinite(nanDemo.stainFraction));
+
 console.log('All AuraPPH mobile tests passed.');
 console.log(`demo areas: ${areas.join(', ')} cm2`);
 console.log(`sample pad: ${sample.loMl?.toFixed(1)}-${sample.hiMl?.toFixed(1)} mL labels=${sample.labels.join(',')}`);
