@@ -14,6 +14,9 @@ import {
 } from '../src/session';
 import { canonicalJson, utf8Bytes } from '../src/triveni/bundle/canonicalJson';
 import { DEMO_BUNDLE } from '../src/triveni/demoBundle';
+import { SeededRng } from '../src/triveni/engine/rng';
+import { clopperPearsonUpperBound, studentTCdf } from '../src/triveni/engine/stats';
+import { computeMassBoundMode, validateMassUnlockEvidence } from '../src/triveni/resonance/shadow';
 import type { PadObs } from '../src/triveni/engine/types';
 
 function padObs(overrides: Partial<PadObs>): PadObs {
@@ -215,6 +218,47 @@ bare.a = 1;
 assert.equal(canonicalJson(bare), '{"a":1,"b":2}');
 const shared = { v: 1 };
 assert.equal(canonicalJson({ x: shared, y: shared }), '{"x":{"v":1},"y":{"v":1}}');
+
+// Backend parity: fail-closed validation in the vendored TRIVENI copy.
+// NaN held-out evidence must never unlock bound mode (NaN comparisons are
+// false, so this used to pass), and invalid stats/RNG arguments throw
+// instead of returning plausible wrong numbers.
+const nanEvidence = validateMassUnlockEvidence({
+  unlocked: true,
+  requestedMode: 'BOUND',
+  unlockEvidence: {
+    boundModeBenchPads: 60,
+    boundModeUbViolations: 0,
+    heldOutClusterCount: NaN,
+    heldOutClusterCoverage: NaN,
+    heldOutClusterValidated: true,
+    clinicianSignOffId: 'signoff-1',
+  },
+});
+assert.equal(nanEvidence.boundUnlocked, false);
+const nanBound = computeMassBoundMode({
+  muA: Math.log(60),
+  sA: 0.25,
+  qArea: 1.64,
+  loAreaMl: 30,
+  hiAreaMl: 200,
+  massObs: {
+    ellM: Math.log(80),
+    sM: 0.2,
+    deltaMassGrams: 80,
+    sigmaDeltaMassGrams: 16,
+    frequencyHz: 120,
+    sigmaFrequencyHz: 1,
+    emptyRigCheckPassed: true,
+  },
+  qMass: NaN,
+});
+assert.equal(nanBound.applicable, false);
+assert.ok(nanBound.hiMl === null || Number.isFinite(nanBound.hiMl));
+assert.throws(() => clopperPearsonUpperBound(0, 60, 2));
+assert.throws(() => studentTCdf(NaN, 5));
+assert.throws(() => new SeededRng(NaN));
+assert.throws(() => new SeededRng(1).uniform(3, -2));
 
 console.log('All AuraPPH mobile tests passed.');
 console.log(`demo areas: ${areas.join(', ')} cm2`);
