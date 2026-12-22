@@ -10,6 +10,7 @@ import {
   estimatePad,
   evaluateSession,
   padAssessedEvent,
+  padRangeLabel,
   sessionRangeDisplay,
   shadowSuggestion,
 } from '../src/session';
@@ -311,6 +312,51 @@ for (const [w, h] of [[NaN, 100], [0, 100], [100, -1], [Infinity, 100]] as const
   assert.deepEqual(result.gateFailures, ['EMPTY_FRAME']);
   assert.equal(result.areaCm2, null);
 }
+
+// Session display fail-closed: degenerate evaluation numbers must never
+// render as BLUE / a claimed finite range / a 0 mL floor. Derived from a
+// real evaluation so only the corrupted field differs.
+const realEval = cleanSession.shadowEvaluation!;
+assert.ok(realEval.sessionInterval !== null);
+for (const badLb of [NaN, Infinity, -1]) {
+  assert.equal(
+    shadowSuggestion({ ...realEval, subsetLbMl: badLb }),
+    'INSUFFICIENT',
+    `subsetLbMl ${badLb} must not suggest a state`,
+  );
+}
+assert.equal(shadowSuggestion({ ...realEval, supportedPadCount: NaN }), 'INSUFFICIENT');
+// A corrupt floor count cannot manufacture DARK_RED; the valid LB still speaks.
+assert.equal(
+  shadowSuggestion({ ...realEval, subsetLbMl: 700, floorPadCount: NaN }),
+  'RED',
+);
+// An infinite UB contradicts displayFiniteUbAllowed and is ignored, not RED.
+assert.equal(
+  shadowSuggestion({
+    ...realEval,
+    subsetLbMl: 100,
+    floorPadCount: 0,
+    sessionInterval: { ...realEval.sessionInterval, lbMl: 100, ubMl: Infinity },
+  }),
+  'BLUE',
+);
+for (const badInterval of [
+  { ...realEval.sessionInterval, ubMl: Infinity },
+  { ...realEval.sessionInterval, lbMl: NaN },
+  { ...realEval.sessionInterval, lbMl: 300, ubMl: 100 },
+]) {
+  assert.equal(
+    sessionRangeDisplay({ ...realEval, sessionInterval: badInterval }).headline,
+    'Session total not claimed',
+  );
+}
+assert.equal(padRangeLabel({ ...sample, loMl: null }), 'Range not claimed');
+assert.equal(padRangeLabel({ ...sample, loMl: NaN }), 'Range not claimed');
+assert.equal(padRangeLabel({ ...sample, loMl: 200, hiMl: 100 }), 'Range not claimed');
+assert.equal(padRangeLabel({ ...floor, loMl: null }), 'Floor — amount not claimed');
+assert.match(padRangeLabel(floor), /^Floor ≥ \d/);
+assert.match(padRangeLabel(sample), /^\d+–\d+ mL$/);
 
 console.log('All AuraPPH mobile tests passed.');
 console.log(`demo areas: ${areas.join(', ')} cm2`);

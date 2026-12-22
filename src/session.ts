@@ -46,15 +46,31 @@ export type ShadowSuggestion = ClinicalState | 'INSUFFICIENT';
  * This never feeds the sticky state in v1; the nurse confirms escalation.
  */
 export function shadowSuggestion(evaluation: SessionEvaluation | null): ShadowSuggestion {
-  if (!evaluation || evaluation.supportedPadCount === 0 || evaluation.subsetLbMl === null) {
+  // Fail closed: a non-finite/negative lower bound must read INSUFFICIENT,
+  // never BLUE (every NaN threshold comparison is false, which used to
+  // fall through to the most reassuring state).
+  if (
+    !evaluation ||
+    !Number.isFinite(evaluation.supportedPadCount) ||
+    evaluation.supportedPadCount <= 0 ||
+    evaluation.subsetLbMl === null ||
+    !Number.isFinite(evaluation.subsetLbMl) ||
+    evaluation.subsetLbMl < 0
+  ) {
     return 'INSUFFICIENT';
   }
   const lb = evaluation.subsetLbMl;
-  const ub =
+  const rawUb =
     evaluation.displayFiniteUbAllowed && evaluation.sessionInterval
       ? evaluation.sessionInterval.ubMl
       : null;
-  const sat = evaluation.floorPadCount;
+  // An infinite/inverted UB contradicts displayFiniteUbAllowed; ignore it
+  // rather than escalating (or reassuring) on a number that cannot exist.
+  const ub = rawUb !== null && Number.isFinite(rawUb) && rawUb >= lb ? rawUb : null;
+  const sat =
+    Number.isFinite(evaluation.floorPadCount) && evaluation.floorPadCount > 0
+      ? evaluation.floorPadCount
+      : 0;
   if (lb >= 850 || (sat >= 1 && lb >= 650)) return 'DARK_RED';
   if (lb >= 350 || (ub !== null && ub >= 500) || sat >= 4) return 'RED';
   if ((ub !== null && ub >= 300) || lb >= 200 || sat >= 2) return 'AMBER';
@@ -68,7 +84,11 @@ export interface SessionRangeDisplay {
 }
 
 export function sessionRangeDisplay(evaluation: SessionEvaluation | null): SessionRangeDisplay {
-  if (!evaluation || evaluation.supportedPadCount === 0) {
+  if (
+    !evaluation ||
+    !Number.isFinite(evaluation.supportedPadCount) ||
+    evaluation.supportedPadCount <= 0
+  ) {
     return {
       headline: 'No assessed pads yet',
       detail:
@@ -88,7 +108,15 @@ export function sessionRangeDisplay(evaluation: SessionEvaluation | null): Sessi
   }
 
   const interval = evaluation.sessionInterval;
-  if (!interval) {
+  // Fail closed on degenerate bounds: never render "100–— mL" as a claimed
+  // finite range, or "At least ~— mL" as an assessed floor.
+  if (
+    !interval ||
+    !Number.isFinite(interval.lbMl) ||
+    interval.lbMl < 0 ||
+    (evaluation.displayFiniteUbAllowed &&
+      (!Number.isFinite(interval.ubMl) || interval.ubMl < interval.lbMl))
+  ) {
     return {
       headline: 'Session total not claimed',
       detail: 'Weigh pads and use clinical judgement.',
@@ -117,9 +145,22 @@ export function sessionRangeDisplay(evaluation: SessionEvaluation | null): Sessi
 export function padRangeLabel(interval: PadInterval): string {
   if (interval.status === 'GREY') return 'GREY — not assessed';
   if (interval.status === 'CENSORED_FLOOR') {
-    return `Floor ≥ ${formatMl(interval.loMl ?? 0)} mL`;
+    // A missing floor amount is not a floor of 0 mL.
+    return interval.loMl !== null && Number.isFinite(interval.loMl) && interval.loMl >= 0
+      ? `Floor ≥ ${formatMl(interval.loMl)} mL`
+      : 'Floor — amount not claimed';
   }
-  return `${formatMl(interval.loMl ?? 0)}–${formatMl(interval.hiMl ?? 0)} mL`;
+  if (
+    interval.loMl === null ||
+    interval.hiMl === null ||
+    !Number.isFinite(interval.loMl) ||
+    !Number.isFinite(interval.hiMl) ||
+    interval.loMl < 0 ||
+    interval.hiMl < interval.loMl
+  ) {
+    return 'Range not claimed';
+  }
+  return `${formatMl(interval.loMl)}–${formatMl(interval.hiMl)} mL`;
 }
 
 let eventCounter = 0;
