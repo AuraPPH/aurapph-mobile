@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 
 import {
+  analysePadImageSource,
   analysePadPixels,
   makeDemoPadFrame,
   penetrationClassFromAreas,
@@ -288,6 +289,28 @@ assert.ok(Number.isFinite(nanSim.lowMl) && nanSim.lowMl < nanSim.highMl);
 assert.equal(nanSim.state.id, 'BLUE');
 assert.equal(formatMl(Infinity), '—');
 assert.equal(summariseSession([{ lowMl: NaN, highMl: 100 }], false), null);
+
+// Optics fail-closed: corrupt plain-array channels must not slip past the
+// gates. NaN brightness/blur comparisons are false, so a NaN-corrupted demo
+// frame used to pass every gate and invent an area.
+for (const corrupt of [NaN, 9999, -50]) {
+  const demo = makeDemoPadFrame(0.34);
+  const channels = Array.from(demo.data);
+  for (let i = 0; i < channels.length; i += 16) channels[i] = corrupt;
+  const result = analysePadPixels({ data: channels, width: demo.width, height: demo.height });
+  assert.equal(result.captureFailed, true, `channel value ${corrupt} must fail capture`);
+  assert.deepEqual(result.gateFailures, ['INVALID_PIXEL_DATA']);
+  assert.equal(result.areaCm2, null);
+  assert.equal(result.sigmaLogArea, null);
+  assert.ok(Number.isFinite(result.brightness) && Number.isFinite(result.blurScore));
+}
+// Degenerate image-source dimensions fail closed before any canvas work.
+for (const [w, h] of [[NaN, 100], [0, 100], [100, -1], [Infinity, 100]] as const) {
+  const result = analysePadImageSource(null as never, w, h);
+  assert.equal(result.captureFailed, true, `source ${w}x${h} must fail capture`);
+  assert.deepEqual(result.gateFailures, ['EMPTY_FRAME']);
+  assert.equal(result.areaCm2, null);
+}
 
 console.log('All AuraPPH mobile tests passed.');
 console.log(`demo areas: ${areas.join(', ')} cm2`);

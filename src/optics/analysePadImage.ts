@@ -49,6 +49,24 @@ export interface OpticsResult {
   readonly specularFraction: number;
 }
 
+/** Fail-closed result for a capture that must be rejected as GREY, never guessed. */
+function failedOptics(gate: string): OpticsResult {
+  return {
+    areaCm2: null,
+    sigmaLogArea: null,
+    fStratum: 'HIGH',
+    opticsSaturated: false,
+    captureFailed: true,
+    gateFailures: [gate],
+    stainFraction: 0,
+    brightness: 0,
+    blurScore: 0,
+    meanRedRatio: 0,
+    bsiMean: 0,
+    specularFraction: 0,
+  };
+}
+
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
@@ -74,20 +92,20 @@ export function analysePadPixels(frame: PixelFrame): OpticsResult {
     !data ||
     data.length < pixelCount * 4
   ) {
-    return {
-      areaCm2: null,
-      sigmaLogArea: null,
-      fStratum: 'HIGH',
-      opticsSaturated: false,
-      captureFailed: true,
-      gateFailures: ['EMPTY_FRAME'],
-      stainFraction: 0,
-      brightness: 0,
-      blurScore: 0,
-      meanRedRatio: 0,
-      bsiMean: 0,
-      specularFraction: 0,
-    };
+    return failedOptics('EMPTY_FRAME');
+  }
+
+  // Plain-array frames can carry NaN / out-of-range channels (a
+  // Uint8ClampedArray cannot). NaN brightness/blur comparisons are all
+  // false, so without this check a corrupt frame slips past every gate
+  // and invents an area. Reject it as GREY instead.
+  for (let i = 0; i < pixelCount * 4; i += 4) {
+    const r = data[i];
+    const g = data[i + 1];
+    const b = data[i + 2];
+    if (!(r >= 0 && r <= 255) || !(g >= 0 && g <= 255) || !(b >= 0 && b <= 255)) {
+      return failedOptics('INVALID_PIXEL_DATA');
+    }
   }
 
   // Clean-margin reference (TRIVENI BSI): median border colour of the pad's
@@ -229,6 +247,17 @@ export function analysePadImageSource(
   sourceWidth: number,
   sourceHeight: number,
 ): OpticsResult {
+  // Degenerate source dimensions (e.g. an image that failed to decode,
+  // naturalWidth 0) must fail closed, not throw inside canvas sizing.
+  if (
+    !source ||
+    !Number.isFinite(sourceWidth) ||
+    !Number.isFinite(sourceHeight) ||
+    sourceWidth <= 0 ||
+    sourceHeight <= 0
+  ) {
+    return failedOptics('EMPTY_FRAME');
+  }
   const maxSide = 640;
   const scale = Math.min(1, maxSide / Math.max(sourceWidth, sourceHeight));
   const width = Math.max(1, Math.round(sourceWidth * scale));
@@ -238,20 +267,7 @@ export function analysePadImageSource(
   canvas.height = height;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) {
-    return {
-      areaCm2: null,
-      sigmaLogArea: null,
-      fStratum: 'HIGH',
-      opticsSaturated: false,
-      captureFailed: true,
-      gateFailures: ['CANVAS_UNAVAILABLE'],
-      stainFraction: 0,
-      brightness: 0,
-      blurScore: 0,
-      meanRedRatio: 0,
-      bsiMean: 0,
-      specularFraction: 0,
-    };
+    return failedOptics('CANVAS_UNAVAILABLE');
   }
   ctx.drawImage(source, 0, 0, width, height);
   const imageData = ctx.getImageData(0, 0, width, height);
