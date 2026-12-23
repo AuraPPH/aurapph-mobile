@@ -156,8 +156,10 @@ function clampVolume(value: number, min: number, max: number): number {
 }
 
 export function classifyStateByMidpoint(midpointMl: number): AlertStateId {
-  if (!Number.isFinite(midpointMl)) {
-    throw new Error(`classifyStateByMidpoint requires a finite midpoint, got ${midpointMl}`);
+  if (!Number.isFinite(midpointMl) || midpointMl < 0) {
+    throw new Error(
+      `classifyStateByMidpoint requires a finite, non-negative midpoint, got ${midpointMl}`,
+    );
   }
   if (midpointMl < 350) return 'BLUE';
   if (midpointMl <= 500) return 'AMBER';
@@ -201,8 +203,11 @@ export function rangeFromVolume(
   if (highMl <= lowMl) {
     highMl = lowMl + 20;
   }
+  if (!Number.isFinite(lowMl) || !Number.isFinite(highMl)) {
+    throw new Error(`rangeFromVolume volume out of representable range, got ${volumeMl}`);
+  }
 
-  const midpointMl = Math.round((lowMl + highMl) / 2);
+  const midpointMl = Math.round(lowMl / 2 + highMl / 2);
   return {
     lowMl,
     highMl,
@@ -266,8 +271,10 @@ export function summariseSession(
 ): SessionSummary | null {
   // Ignore pads with non-finite, negative, or inverted ranges: they cannot
   // contribute a trustworthy bound, and NaN must never reach the headline.
-  const validPads = pads.filter(
+  const validPads = (pads ?? []).filter(
     (p) =>
+      p !== null &&
+      typeof p === 'object' &&
       Number.isFinite(p.lowMl) &&
       Number.isFinite(p.highMl) &&
       p.lowMl >= 0 &&
@@ -276,7 +283,10 @@ export function summariseSession(
   if (validPads.length === 0) return null;
   const lowMl = validPads.reduce((sum, p) => sum + p.lowMl, 0);
   const highMl = validPads.reduce((sum, p) => sum + p.highMl, 0);
-  const midpointMl = Math.round((lowMl + highMl) / 2);
+  // Individually finite bounds can still overflow in the sum; an infinite
+  // session total is corrupt input, not a DARK_RED headline or a throw.
+  if (!Number.isFinite(lowMl) || !Number.isFinite(highMl)) return null;
+  const midpointMl = Math.round(lowMl / 2 + highMl / 2);
   let stateId = classifyStateByMidpoint(midpointMl);
   // Shock-index override: abnormal vitals escalate one level regardless of volume.
   if (vitalsAbnormal) {

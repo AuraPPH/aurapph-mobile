@@ -17,7 +17,13 @@ import {
 } from '../src/session';
 import { canonicalJson, utf8Bytes } from '../src/triveni/bundle/canonicalJson';
 import { DEMO_BUNDLE } from '../src/triveni/demoBundle';
-import { computeSimulation, formatMl, summariseSession } from '../src/triveni/websiteTriveni';
+import {
+  classifyStateByMidpoint,
+  computeSimulation,
+  formatMl,
+  rangeFromVolume,
+  summariseSession,
+} from '../src/triveni/websiteTriveni';
 import { SeededRng } from '../src/triveni/engine/rng';
 import { clopperPearsonUpperBound, studentTCdf } from '../src/triveni/engine/stats';
 import { computeMassBoundMode, validateMassUnlockEvidence } from '../src/triveni/resonance/shadow';
@@ -411,6 +417,24 @@ assert.equal(
   sessionRangeDisplay({ ...realEval, supportedPadCount: 0.5 }).headline,
   'No assessed pads yet',
 );
+
+// Simulator fail-closed: negative midpoints are corrupt, not BLUE; session
+// sums that overflow return null instead of throwing; unrepresentable
+// range volumes throw instead of rendering an infinite midpoint.
+assert.throws(() => classifyStateByMidpoint(-500));
+assert.equal(
+  summariseSession(
+    [
+      { lowMl: 1e308, highMl: 1e308 },
+      { lowMl: 1e308, highMl: 1e308 },
+    ],
+    false,
+  ),
+  null,
+);
+assert.equal(summariseSession([null as never, { lowMl: 100, highMl: 140 }], false)?.padCount, 1);
+assert.throws(() => rangeFromVolume(1.7e308, 'daylight', false));
+assert.ok(Number.isFinite(rangeFromVolume(500, 'dim', true).midpointMl));
 
 console.log('All AuraPPH mobile tests passed.');
 console.log(`demo areas: ${areas.join(', ')} cm2`);
