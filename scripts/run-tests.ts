@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   analysePadImageSource,
   analysePadPixels,
+  demoFrameToDataUrl,
   makeDemoPadFrame,
   penetrationClassFromAreas,
 } from '../src/optics/analysePadImage';
@@ -374,6 +375,21 @@ for (const badAlpha of [0, 128, NaN]) {
   assert.equal(result.captureFailed, true, `alpha ${badAlpha} must fail capture`);
   assert.deepEqual(result.gateFailures, ['INVALID_PIXEL_DATA']);
   assert.equal(result.areaCm2, null);
+}
+
+// Canvas failures fail closed: in this non-browser test runtime there is
+// no document, which exercises the same path as a broken source image or
+// a tainted canvas (drawImage/getImageData throwing) in the browser.
+const noCanvas = analysePadImageSource({} as never, 320, 240);
+assert.equal(noCanvas.captureFailed, true);
+assert.deepEqual(noCanvas.gateFailures, ['CANVAS_UNAVAILABLE']);
+assert.equal(noCanvas.areaCm2, null);
+for (const badFrame of [
+  { data: new Uint8ClampedArray(0), width: 0, height: 0 },
+  { data: new Uint8ClampedArray(16), width: 64, height: 64 },
+  { data: new Uint8ClampedArray(64), width: 2.5, height: 4 },
+]) {
+  assert.equal(demoFrameToDataUrl(badFrame), '');
 }
 
 console.log('All AuraPPH mobile tests passed.');

@@ -271,16 +271,22 @@ export function analysePadImageSource(
   const scale = Math.min(1, maxSide / Math.max(sourceWidth, sourceHeight));
   const width = Math.max(1, Math.round(sourceWidth * scale));
   const height = Math.max(1, Math.round(sourceHeight * scale));
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  if (!ctx) {
+  // drawImage throws on a broken/undecoded source and getImageData throws
+  // on a tainted canvas; both must fail closed as GREY, not crash capture.
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) {
+      return failedOptics('CANVAS_UNAVAILABLE');
+    }
+    ctx.drawImage(source, 0, 0, width, height);
+    const imageData = ctx.getImageData(0, 0, width, height);
+    return analysePadPixels({ data: imageData.data, width, height });
+  } catch {
     return failedOptics('CANVAS_UNAVAILABLE');
   }
-  ctx.drawImage(source, 0, 0, width, height);
-  const imageData = ctx.getImageData(0, 0, width, height);
-  return analysePadPixels({ data: imageData.data, width, height });
 }
 
 export function loadImageFromDataUrl(dataUrl: string): Promise<HTMLImageElement> {
@@ -341,13 +347,30 @@ export function makeDemoPadFrame(stainFraction: number, seed = 7): PixelFrame {
 }
 
 export function demoFrameToDataUrl(frame: PixelFrame): string {
-  const canvas = document.createElement('canvas');
-  canvas.width = frame.width;
-  canvas.height = frame.height;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return '';
-  const imageData = ctx.createImageData(frame.width, frame.height);
-  imageData.data.set(frame.data as Uint8ClampedArray);
-  ctx.putImageData(imageData, 0, 0);
-  return canvas.toDataURL('image/png');
+  // createImageData throws on zero/fractional dimensions and .set throws
+  // on a short buffer; a degenerate frame yields no image, not a crash.
+  if (
+    !frame ||
+    !Number.isInteger(frame.width) ||
+    !Number.isInteger(frame.height) ||
+    frame.width <= 0 ||
+    frame.height <= 0 ||
+    !frame.data ||
+    frame.data.length < frame.width * frame.height * 4
+  ) {
+    return '';
+  }
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = frame.width;
+    canvas.height = frame.height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return '';
+    const imageData = ctx.createImageData(frame.width, frame.height);
+    imageData.data.set(frame.data as Uint8ClampedArray);
+    ctx.putImageData(imageData, 0, 0);
+    return canvas.toDataURL('image/png');
+  } catch {
+    return '';
+  }
 }
