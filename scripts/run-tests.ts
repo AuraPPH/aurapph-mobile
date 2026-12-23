@@ -57,8 +57,10 @@ assert.equal(penetrationClassFromAreas(100, 80, false), 'THROUGH');
 assert.equal(penetrationClassFromAreas(100, 80, true), null);
 
 // Optics: blank frame is rejected, never guessed.
+const blankData = new Uint8ClampedArray(64 * 64 * 4).fill(240);
+for (let i = 3; i < blankData.length; i += 4) blankData[i] = 255;
 const blank = analysePadPixels({
-  data: new Uint8ClampedArray(64 * 64 * 4).fill(240),
+  data: blankData,
   width: 64,
   height: 64,
 });
@@ -156,8 +158,11 @@ for (const [label, frame] of [
 }
 
 // Optics gates: all-black and all-white frames fail with named gates.
+// (Opaque alpha set explicitly: transparent pixels are invalid data now.)
+const blackData = new Uint8ClampedArray(64 * 64 * 4).fill(0);
+for (let i = 3; i < blackData.length; i += 4) blackData[i] = 255;
 const blackFrame = analysePadPixels({
-  data: new Uint8ClampedArray(64 * 64 * 4).fill(0),
+  data: blackData,
   width: 64,
   height: 64,
 });
@@ -357,6 +362,19 @@ assert.equal(padRangeLabel({ ...sample, loMl: 200, hiMl: 100 }), 'Range not clai
 assert.equal(padRangeLabel({ ...floor, loMl: null }), 'Floor — amount not claimed');
 assert.match(padRangeLabel(floor), /^Floor ≥ \d/);
 assert.match(padRangeLabel(sample), /^\d+–\d+ mL$/);
+
+// Optics fail-closed: transparent pixels are not a photographed pad. A
+// fully transparent copy of a valid demo frame used to pass every gate
+// and invent the same stain area from its invisible RGB channels.
+for (const badAlpha of [0, 128, NaN]) {
+  const demo = makeDemoPadFrame(0.34);
+  const channels = Array.from(demo.data);
+  for (let i = 3; i < channels.length; i += 4) channels[i] = badAlpha;
+  const result = analysePadPixels({ data: channels, width: demo.width, height: demo.height });
+  assert.equal(result.captureFailed, true, `alpha ${badAlpha} must fail capture`);
+  assert.deepEqual(result.gateFailures, ['INVALID_PIXEL_DATA']);
+  assert.equal(result.areaCm2, null);
+}
 
 console.log('All AuraPPH mobile tests passed.');
 console.log(`demo areas: ${areas.join(', ')} cm2`);

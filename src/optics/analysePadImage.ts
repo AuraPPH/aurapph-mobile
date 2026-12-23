@@ -103,7 +103,16 @@ export function analysePadPixels(frame: PixelFrame): OpticsResult {
     const r = data[i];
     const g = data[i + 1];
     const b = data[i + 2];
-    if (!(r >= 0 && r <= 255) || !(g >= 0 && g <= 255) || !(b >= 0 && b <= 255)) {
+    const a = data[i + 3];
+    // Alpha must be (near-)opaque: a transparent frame's RGB channels are
+    // not a photographed pad, yet a fully transparent red frame used to
+    // pass every gate and invent a stain area.
+    if (
+      !(r >= 0 && r <= 255) ||
+      !(g >= 0 && g <= 255) ||
+      !(b >= 0 && b <= 255) ||
+      !(a >= 250 && a <= 255)
+    ) {
       return failedOptics('INVALID_PIXEL_DATA');
     }
   }
