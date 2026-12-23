@@ -392,6 +392,26 @@ for (const badFrame of [
   assert.equal(demoFrameToDataUrl(badFrame), '');
 }
 
+// Corrupt pad counts cannot manufacture a saturation escalation: a floor
+// count above the supported pads (or fractional) is ignored, and a
+// fractional supported count reads INSUFFICIENT, never a state.
+assert.equal(
+  shadowSuggestion({ ...realEval, subsetLbMl: 100, floorPadCount: 99 }),
+  'BLUE',
+);
+assert.equal(
+  shadowSuggestion({ ...realEval, subsetLbMl: 100, floorPadCount: 2.5 }),
+  'BLUE',
+);
+assert.equal(
+  shadowSuggestion({ ...realEval, supportedPadCount: 1.5 }),
+  'INSUFFICIENT',
+);
+assert.equal(
+  sessionRangeDisplay({ ...realEval, supportedPadCount: 0.5 }).headline,
+  'No assessed pads yet',
+);
+
 console.log('All AuraPPH mobile tests passed.');
 console.log(`demo areas: ${areas.join(', ')} cm2`);
 console.log(`sample pad: ${sample.loMl?.toFixed(1)}-${sample.hiMl?.toFixed(1)} mL labels=${sample.labels.join(',')}`);

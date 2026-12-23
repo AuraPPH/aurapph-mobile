@@ -51,7 +51,7 @@ export function shadowSuggestion(evaluation: SessionEvaluation | null): ShadowSu
   // fall through to the most reassuring state).
   if (
     !evaluation ||
-    !Number.isFinite(evaluation.supportedPadCount) ||
+    !Number.isInteger(evaluation.supportedPadCount) ||
     evaluation.supportedPadCount <= 0 ||
     evaluation.subsetLbMl === null ||
     !Number.isFinite(evaluation.subsetLbMl) ||
@@ -67,8 +67,12 @@ export function shadowSuggestion(evaluation: SessionEvaluation | null): ShadowSu
   // An infinite/inverted UB contradicts displayFiniteUbAllowed; ignore it
   // rather than escalating (or reassuring) on a number that cannot exist.
   const ub = rawUb !== null && Number.isFinite(rawUb) && rawUb >= lb ? rawUb : null;
+  // A floor count that is fractional or exceeds the supported pads is
+  // corrupt: it must not manufacture a saturation escalation on its own.
   const sat =
-    Number.isFinite(evaluation.floorPadCount) && evaluation.floorPadCount > 0
+    Number.isInteger(evaluation.floorPadCount) &&
+    evaluation.floorPadCount > 0 &&
+    evaluation.floorPadCount <= evaluation.supportedPadCount
       ? evaluation.floorPadCount
       : 0;
   if (lb >= 850 || (sat >= 1 && lb >= 650)) return 'DARK_RED';
@@ -86,7 +90,7 @@ export interface SessionRangeDisplay {
 export function sessionRangeDisplay(evaluation: SessionEvaluation | null): SessionRangeDisplay {
   if (
     !evaluation ||
-    !Number.isFinite(evaluation.supportedPadCount) ||
+    !Number.isInteger(evaluation.supportedPadCount) ||
     evaluation.supportedPadCount <= 0
   ) {
     return {
